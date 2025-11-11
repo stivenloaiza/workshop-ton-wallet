@@ -108,7 +108,8 @@ Como el workshop se centra en herramientas TON más que en frontend, a continuac
 - Explorador (Mainnet): https://tonscan.org/
 - Explorador (Testnet): https://testnet.tonscan.org/
 - Toncenter API: https://toncenter.com/
-
+- Bip44 coin type: https://github.com/satoshilabs/slips/blob/master/slip-0044.md
+- Faucet TON: https://faucet.chainstack.com/ton-testnet-faucet
 ---
 
 ## Créditos
