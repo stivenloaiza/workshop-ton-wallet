@@ -1,6 +1,33 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Plus,
+  Layers,
+  Send,
+  List,
+  Copy,
+  RefreshCw,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Settings,
+  Shield,
+  Wallet,
+  ExternalLink,
+  Search,
+  ChevronDown,
+  X,
+  Info,
+  Zap,
+  Key,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Globe,
+  Database,
+  History,
+  ArrowRight,
+} from 'lucide-react'
 
 // Nota para el workshop:
 // Esta pantalla es SOLO la vista (UI) de una wallet inspirada en MetaMask para la
@@ -181,10 +208,11 @@ function NetworkSelector({ value, onChange }: { value: Network; onChange: (n: Ne
   // Componente select simple para alternar testnet/mainnet.
   // En una app real, podría mostrar advertencias y cambiar endpoints.
   return (
-    <label className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <span className="text-zinc-500">Red</span>
+    <label className="relative inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <Settings className="size-4 text-zinc-400" />
+      <span className="text-zinc-500 font-medium">Red</span>
       <select
-        className="bg-transparent outline-none"
+        className="bg-transparent outline-none pr-6 cursor-pointer appearance-none font-semibold text-zinc-900 dark:text-zinc-50"
         value={value}
         onChange={(e) => onChange(e.target.value as Network)}
         aria-label="Selector de red"
@@ -192,6 +220,7 @@ function NetworkSelector({ value, onChange }: { value: Network; onChange: (n: Ne
         <option value="testnet">Testnet</option>
         <option value="mainnet">Mainnet</option>
       </select>
+      <ChevronDown className="absolute right-2.5 size-4 text-zinc-400 pointer-events-none" />
     </label>
   )
 }
@@ -210,24 +239,21 @@ function AccountCard({ address }: { address: string }) {
   return (
     <div className="rounded-2xl border border-zinc-200/60 bg-white/70 p-5 shadow-sm backdrop-blur-md dark:border-zinc-800/60 dark:bg-zinc-900/50">
       <div className="flex items-center gap-4">
-        <div className="size-12 shrink-0 rounded-xl bg-[conic-gradient(var(--tw-gradient-stops))] from-indigo-500 via-sky-400 to-indigo-500" />
+        <div className="size-12 shrink-0 rounded-xl bg-[conic-gradient(var(--tw-gradient-stops))] from-indigo-500 via-sky-400 to-indigo-500 flex items-center justify-center shadow-inner">
+          <Wallet className="size-6 text-white" />
+        </div>
         <div className="flex min-w-0 flex-1 items-center justify-between">
           <div className="min-w-0">
             <div className="text-sm text-zinc-500 dark:text-zinc-400">Cuenta actual</div>
-            <div className="truncate text-lg font-semibold tracking-tight">{truncated}</div>
+            <div className="truncate text-lg font-semibold tracking-tight uppercase">{truncated}</div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={copy}
-              className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+              className="group flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium shadow-sm transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 active:scale-95"
             >
-              Copiar
-            </button>
-            <button
-              className="rounded-xl border border-zinc-200 px-3 py-2 text-sm text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              aria-label="Cambiar cuenta"
-            >
-              Cambiar
+              <Copy className="size-4 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
+              <span>Copiar</span>
             </button>
           </div>
         </div>
@@ -244,13 +270,17 @@ function BalanceCard({ balance, network, onRefresh }: { balance: string; network
       <div className="flex items-center justify-between">
         <div>
           <div className="text-sm text-zinc-500 dark:text-zinc-400">Balance ({network})</div>
-          <div className="mt-1 text-4xl font-semibold tracking-tight">{balance} TON</div>
+          <div className="mt-1 text-4xl font-semibold tracking-tight flex items-baseline gap-2">
+            <span>{balance}</span>
+            <span className="text-xl font-medium text-zinc-400">TON</span>
+          </div>
         </div>
         <button
           onClick={onRefresh}
-          className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.99]"
+          className="group flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.99]"
         >
-          Refrescar
+          <RefreshCw className="size-4 transition-transform group-hover:rotate-180 duration-500" />
+          <span>Refrescar</span>
         </button>
       </div>
     </div>
@@ -259,14 +289,14 @@ function BalanceCard({ balance, network, onRefresh }: { balance: string; network
 
 function ActionsGrid({ onCreate, onCreateHD, onSend }: { onCreate: () => void; onCreateHD: () => void; onSend: () => void }) {
   // Acciones comunes de una wallet: crear cuenta simple/HD y enviar fondos.
-  const Item = ({ title, desc, onClick, icon }: { title: string; desc: string; onClick: () => void; icon: string }) => (
+  const Item = ({ title, desc, onClick, icon: Icon }: { title: string; desc: string; onClick: () => void; icon: any }) => (
     <button
       onClick={onClick}
       className="group flex flex-col items-start gap-2 rounded-2xl border border-zinc-200/60 bg-white/70 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-zinc-800/60 dark:bg-zinc-900/50"
     >
       <div className="flex items-center gap-2">
-        <span className="size-9 rounded-xl bg-indigo-600/10 text-indigo-600 ring-1 ring-inset ring-indigo-600/20 transition group-hover:bg-indigo-600/20 group-hover:text-indigo-700 dark:text-indigo-400 dark:ring-indigo-400/20" aria-hidden>
-          <span className="sr-only">icon</span>
+        <span className="flex items-center justify-center size-9 rounded-xl bg-indigo-600/10 text-indigo-600 ring-1 ring-inset ring-indigo-600/20 transition group-hover:bg-indigo-600/20 group-hover:text-indigo-700 dark:text-indigo-400 dark:ring-indigo-400/20" aria-hidden>
+          <Icon className="size-5" />
         </span>
         <span className="font-medium">{title}</span>
       </div>
@@ -276,10 +306,10 @@ function ActionsGrid({ onCreate, onCreateHD, onSend }: { onCreate: () => void; o
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <Item title="Crear Wallet" desc="Clave única (simple)" onClick={onCreate} icon="plus" />
-      <Item title="Crear Wallet HD" desc="Derivación desde una semilla" onClick={onCreateHD} icon="layers" />
-      <Item title="Enviar TON" desc="Transferencias rápidas" onClick={onSend} icon="send" />
-      <Item title="Ver Actividad" desc="Historial de movimientos" onClick={() => {}} icon="list" />
+      <Item title="Crear Wallet" desc="Clave única (simple)" onClick={onCreate} icon={Plus} />
+      <Item title="Crear Wallet HD" desc="Derivación desde una semilla" onClick={onCreateHD} icon={Layers} />
+      <Item title="Enviar TON" desc="Transferencias rápidas" onClick={onSend} icon={Send} />
+      <Item title="Ver Actividad" desc="Historial de movimientos" onClick={() => {}} icon={List} />
     </div>
   )
 }
@@ -289,7 +319,10 @@ function ActivityList({ items }: { items: ActivityItem[] }) {
   return (
     <div className="rounded-2xl border border-zinc-200/60 bg-white/70 p-5 shadow-sm backdrop-blur-md dark:border-zinc-800/60 dark:bg-zinc-900/50">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-base font-semibold tracking-tight">Actividad reciente</h3>
+        <div className="flex items-center gap-2">
+          <List className="size-5 text-indigo-600 dark:text-indigo-400" />
+          <h3 className="text-base font-semibold tracking-tight">Actividad reciente</h3>
+        </div>
         <button className="rounded-lg px-3 py-1.5 text-sm text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">Ver todo</button>
       </div>
       <ul className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
@@ -298,12 +331,14 @@ function ActivityList({ items }: { items: ActivityItem[] }) {
             <div className="flex items-center gap-3">
               <span
                 aria-hidden
-                className={`size-9 rounded-xl ring-1 ring-inset ${
+                className={`flex items-center justify-center size-9 rounded-xl ring-1 ring-inset ${
                   tx.type === 'send'
                     ? 'bg-rose-500/10 text-rose-600 ring-rose-600/20 dark:text-rose-400'
                     : 'bg-emerald-500/10 text-emerald-600 ring-emerald-600/20 dark:text-emerald-400'
                 }`}
-              />
+              >
+                {tx.type === 'send' ? <ArrowUpRight className="size-5" /> : <ArrowDownLeft className="size-5" />}
+              </span>
               <div className="min-w-0">
                 <div className="text-sm font-medium">
                   {tx.type === 'send' ? 'Envío' : 'Recepción'} • {tx.amount} TON
@@ -336,7 +371,10 @@ function Footer() {
   return (
     <footer className="mt-8 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
       <span>© {new Date().getFullYear()} CafeTech • Workshop TON</span>
-      <a className="underline-offset-4 hover:underline" href="https://docs.ton.org/" target="_blank">Docs TON</a>
+      <a className="inline-flex items-center gap-1 underline-offset-4 hover:underline" href="https://docs.ton.org/" target="_blank">
+        <span>Docs TON</span>
+        <ExternalLink className="size-3" />
+      </a>
     </footer>
   )
 }
@@ -358,7 +396,9 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
       <div className="relative z-10 w-full max-w-lg rounded-2xl border border-zinc-200/60 bg-white p-5 shadow-lg dark:border-zinc-800/60 dark:bg-zinc-900">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="modal-title" className="text-lg font-semibold tracking-tight">{title}</h2>
-          <button onClick={onClose} aria-label="Cerrar" className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">✕</button>
+          <button onClick={onClose} aria-label="Cerrar" className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 transition-colors">
+            <X className="size-5" />
+          </button>
         </div>
         {children}
       </div>
@@ -370,19 +410,21 @@ function CreateWalletModal({ onClose }: { onClose: () => void }) {
   // Modal con pestañas para crear wallet simple o HD. Es didáctico: no genera claves.
   const [tab, setTab] = useState<'simple' | 'hd'>('simple')
   return (
-    <Modal title="Crear wallet" onClose={onClose}>
-      <div className="mb-4 inline-flex rounded-xl border border-zinc-200 p-1 text-sm dark:border-zinc-800">
+    <Modal title="Crear Wallet" onClose={onClose}>
+      <div className="mb-4 inline-flex w-full rounded-xl border border-zinc-200 p-1 text-sm dark:border-zinc-800">
         <button
           onClick={() => setTab('simple')}
-          className={`rounded-lg px-3 py-1.5 ${tab === 'simple' ? 'bg-zinc-100 dark:bg-zinc-800' : ''}`}
+          className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 transition-all ${tab === 'simple' ? 'bg-zinc-100 dark:bg-zinc-800 font-semibold text-indigo-600 dark:text-indigo-400' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50'}`}
         >
-          Simple
+          <Wallet className="size-4" />
+          <span>Simple</span>
         </button>
         <button
           onClick={() => setTab('hd')}
-          className={`rounded-lg px-3 py-1.5 ${tab === 'hd' ? 'bg-zinc-100 dark:bg-zinc-800' : ''}`}
+          className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 transition-all ${tab === 'hd' ? 'bg-zinc-100 dark:bg-zinc-800 font-semibold text-indigo-600 dark:text-indigo-400' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50'}`}
         >
-          HD
+          <Layers className="size-4" />
+          <span>HD (Jerárquica)</span>
         </button>
       </div>
       {tab === 'simple' ? (
@@ -398,8 +440,9 @@ function CreateWalletModal({ onClose }: { onClose: () => void }) {
             <span className="text-zinc-600 dark:text-zinc-300">Nombre de la cuenta (opcional)</span>
             <input className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900" placeholder="Cuenta 1" />
           </label>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Al confirmar, se creará una wallet simple. Más adelante conectarás la generación de claves y dirección.
+          <p className="flex items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 p-3 rounded-xl border border-zinc-200/50 dark:border-zinc-800/50">
+            <Info className="size-4 shrink-0 mt-0.5 text-indigo-500" />
+            <span>Al confirmar, se creará una wallet simple. Más adelante conectarás la generación de claves y dirección.</span>
           </p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="rounded-xl px-3 py-2 text-sm">Cancelar</button>
@@ -423,8 +466,9 @@ function CreateWalletModal({ onClose }: { onClose: () => void }) {
             <span className="text-zinc-600 dark:text-zinc-300">Índice de cuenta</span>
             <input type="number" min={0} defaultValue={0} className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900" />
           </label>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Esto es una vista pedagógica. La derivación real HD se implementará con las librerías de TON y BIP39.
+          <p className="flex items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50 p-3 rounded-xl border border-zinc-200/50 dark:border-zinc-800/50">
+            <Shield className="size-4 shrink-0 mt-0.5 text-indigo-500" />
+            <span>Esto es una vista pedagógica. La derivación real HD se implementará con las librerías de TON y BIP39.</span>
           </p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="rounded-xl px-3 py-2 text-sm">Cancelar</button>
@@ -457,37 +501,44 @@ function SendTxModal({ network, onClose }: { network: Network; onClose: () => vo
       >
         <label className="block text-sm">
           <span className="text-zinc-600 dark:text-zinc-300">Para (dirección TON)</span>
-          <input
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-            placeholder="Ej: UQxxxxxxxx..."
-            required
-          />
+          <div className="relative mt-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+            <input
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="Ej: UQxxxxxxxx..."
+              required
+            />
+          </div>
         </label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="text-zinc-600 dark:text-zinc-300">Monto (TON)</span>
+            <span className="text-zinc-600 dark:text-zinc-300 font-medium">Monto (TON)</span>
             <input
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               type="number" min={0} step={0.000001}
-              className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 font-semibold"
               placeholder="0.00"
               required
             />
           </label>
           <label className="block text-sm">
-            <span className="text-zinc-600 dark:text-zinc-300">Tarifa</span>
-            <select
-              value={feeTier}
-              onChange={(e) => setFeeTier(e.target.value as 'low' | 'medium' | 'high')}
-              className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-            >
-              <option value="low">Baja</option>
-              <option value="medium">Media</option>
-              <option value="high">Alta</option>
-            </select>
+            <span className="text-zinc-600 dark:text-zinc-300 font-medium">Tarifa</span>
+            <div className="relative mt-1">
+              <Zap className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-amber-500" />
+              <select
+                value={feeTier}
+                onChange={(e) => setFeeTier(e.target.value as 'low' | 'medium' | 'high')}
+                className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 appearance-none"
+              >
+                <option value="low">Baja</option>
+                <option value="medium">Media</option>
+                <option value="high">Alta</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400 pointer-events-none" />
+            </div>
           </label>
         </div>
         <label className="block text-sm">
@@ -500,13 +551,14 @@ function SendTxModal({ network, onClose }: { network: Network; onClose: () => vo
           />
         </label>
         <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className="rounded-xl px-3 py-2 text-sm">Cancelar</button>
+          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">Cancelar</button>
           <button
             type="submit"
             disabled={!canSubmit}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2 text-sm font-semibold text-white shadow-md hover:bg-indigo-500 disabled:opacity-50 active:scale-95 transition-all"
           >
-            Enviar
+            <Send className="size-4" />
+            <span>Enviar TON</span>
           </button>
         </div>
       </form>
@@ -540,8 +592,8 @@ function CreateWalletSimpleCard({ highlight }: { highlight?: boolean }) {
   // UI pedagógica para crear una wallet simple (sin lógica real de claves)
   return (
     <CardFrame
-      title="Crear wallet simple"
-      subtitle="Clave privada única. En la integración real aquí se generará la clave y la dirección."
+      title="Crear Wallet Simple"
+      subtitle="Genera una clave privada única y su dirección TON correspondiente."
       highlight={highlight}
     >
       <form
@@ -553,14 +605,18 @@ function CreateWalletSimpleCard({ highlight }: { highlight?: boolean }) {
       >
         <label className="block text-sm">
           <span className="text-zinc-600 dark:text-zinc-300">Nombre de la cuenta (opcional)</span>
-          <input
-            className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-            placeholder="Cuenta 1"
-          />
+          <div className="relative mt-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+            <input
+              className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="Cuenta 1"
+            />
+          </div>
         </label>
         <div className="flex justify-end">
-          <button type="submit" className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
-            Crear
+          <button type="submit" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 active:scale-95 transition-all">
+            <Plus className="size-4" />
+            <span>Crear Wallet</span>
           </button>
         </div>
       </form>
@@ -598,27 +654,33 @@ function CreateWalletHDCard({ highlight }: { highlight?: boolean }) {
           <button
             type="button"
             onClick={() => setSeed(generateMnemonicFake())}
-            className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300"
+            className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300 transition-colors"
           >
-            Generar frase semilla (24)
+            <RefreshCw className="size-4" />
+            <span>Generar Frase Semilla</span>
           </button>
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
-            className="rounded-xl border border-zinc-200 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800"
+            className="flex items-center gap-2 rounded-xl border border-zinc-200 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800 transition-colors"
           >
-            {visible ? 'Ocultar' : 'Mostrar'}
+            {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            <span>{visible ? 'Ocultar' : 'Mostrar'}</span>
           </button>
           <button
             type="button"
             onClick={copySeed}
             disabled={!seed}
-            className="rounded-xl bg-zinc-900 px-3 py-1.5 text-sm text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-zinc-100"
+            className="flex items-center gap-2 rounded-xl bg-zinc-900 px-3 py-1.5 text-sm text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-zinc-100 transition-colors"
           >
-            Copiar
+            <Copy className="size-4" />
+            <span>Copiar</span>
           </button>
         </div>
-        <p className="text-xs text-amber-600 dark:text-amber-400">Advertencia: Esta frase es solo para demo. No almacenes fondos reales.</p>
+        <p className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 font-medium">
+          <Info className="size-4" />
+          <span>Esta frase es solo para demostración. No almacenes fondos reales aquí.</span>
+        </p>
         <label className="block text-sm">
           <span className="text-zinc-600 dark:text-zinc-300">Semilla (mnemonic)</span>
           <textarea
@@ -685,37 +747,44 @@ function SendTxCard({ network, highlight }: { network: Network; highlight?: bool
       >
         <label className="block text-sm">
           <span className="text-zinc-600 dark:text-zinc-300">Para (dirección TON)</span>
-          <input
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-            placeholder="Ej: UQxxxxxxxx..."
-            required
-          />
+          <div className="relative mt-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+            <input
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="Ej: UQxxxxxxxx..."
+              required
+            />
+          </div>
         </label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="text-zinc-600 dark:text-zinc-300">Monto (TON)</span>
+            <span className="text-zinc-600 dark:text-zinc-300 font-medium">Monto (TON)</span>
             <input
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               type="number" min={0} step={0.000001}
-              className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 font-semibold"
               placeholder="0.00"
               required
             />
           </label>
           <label className="block text-sm">
-            <span className="text-zinc-600 dark:text-zinc-300">Tarifa</span>
-            <select
-              value={feeTier}
-              onChange={(e) => setFeeTier(e.target.value as 'low' | 'medium' | 'high')}
-              className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-            >
-              <option value="low">Baja</option>
-              <option value="medium">Media</option>
-              <option value="high">Alta</option>
-            </select>
+            <span className="text-zinc-600 dark:text-zinc-300 font-medium">Tarifa</span>
+            <div className="relative mt-1">
+              <Zap className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-amber-500" />
+              <select
+                value={feeTier}
+                onChange={(e) => setFeeTier(e.target.value as 'low' | 'medium' | 'high')}
+                className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 appearance-none"
+              >
+                <option value="low">Baja</option>
+                <option value="medium">Media</option>
+                <option value="high">Alta</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400 pointer-events-none" />
+            </div>
           </label>
         </div>
         <label className="block text-sm">
@@ -731,9 +800,10 @@ function SendTxCard({ network, highlight }: { network: Network; highlight?: bool
           <button
             type="submit"
             disabled={!canSubmit}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2 text-sm font-semibold text-white shadow-md hover:bg-indigo-500 disabled:opacity-50 active:scale-95 transition-all"
           >
-            Enviar
+            <Send className="size-4" />
+            <span>Enviar</span>
           </button>
         </div>
       </form>
@@ -765,40 +835,54 @@ function NetworkRpcPanel({ network, rpc, onChange }: { network: Network; rpc: Rp
 
   return (
     <CardFrame
-      title="Red y RPC"
-      subtitle="Selecciona la red y configura el endpoint RPC y API Key si tu proveedor lo requiere."
+      title="Configuración de Red y RPC"
+      subtitle="Gestiona los endpoints de conexión para cada red de TON."
     >
-      <div className="space-y-3">
-        <div className="text-sm text-zinc-600 dark:text-zinc-300">Red activa: <span className="font-medium uppercase">{network}</span></div>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 p-2 rounded-lg w-fit">
+          <Globe className="size-4 text-indigo-500" />
+          <span>Red activa:</span>
+          <span className="font-bold uppercase text-indigo-600 dark:text-indigo-400">{network}</span>
+        </div>
         <label className="block text-sm">
-          <span className="text-zinc-600 dark:text-zinc-300">RPC URL</span>
-          <input
-            value={cfg.url}
-            onChange={(e) => setCfg({ url: e.target.value })}
-            className={`mt-1 w-full rounded-xl border bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-zinc-900 ${
-              isValidUrl(cfg.url) ? 'border-zinc-300 dark:border-zinc-700' : 'border-rose-400 focus:ring-rose-500 dark:border-rose-500'
-            }`}
-            placeholder="https://..."
-          />
+          <span className="text-zinc-600 dark:text-zinc-300 font-medium">RPC URL</span>
+          <div className="relative mt-1">
+            <Database className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+            <input
+              value={cfg.url}
+              onChange={(e) => setCfg({ url: e.target.value })}
+              className={`w-full rounded-xl border bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-zinc-900 transition-all ${
+                isValidUrl(cfg.url) ? 'border-zinc-300 dark:border-zinc-700' : 'border-rose-400 focus:ring-rose-500 dark:border-rose-500'
+              }`}
+              placeholder="https://..."
+            />
+          </div>
         </label>
         <label className="block text-sm">
-          <span className="text-zinc-600 dark:text-zinc-300">API Key (opcional)</span>
-          <input
-            value={cfg.apiKey}
-            onChange={(e) => setCfg({ apiKey: e.target.value })}
-            className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-            placeholder="tu-api-key"
-          />
+          <span className="text-zinc-600 dark:text-zinc-300 font-medium">API Key (opcional)</span>
+          <div className="relative mt-1">
+            <Key className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+            <input
+              value={cfg.apiKey}
+              onChange={(e) => setCfg({ apiKey: e.target.value })}
+              className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="tu-api-key"
+            />
+          </div>
         </label>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
           <button
             type="button"
             onClick={setDefaults}
-            className="rounded-xl border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800"
+            className="flex items-center gap-2 rounded-xl border border-zinc-200 px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800 transition-colors w-full sm:w-auto"
           >
-            Usar valores por defecto
+            <RefreshCw className="size-4" />
+            <span>Valores por defecto</span>
           </button>
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">Los valores se guardan localmente en tu navegador.</span>
+          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <Info className="size-4 shrink-0" />
+            <span>Se guarda localmente.</span>
+          </div>
         </div>
       </div>
     </CardFrame>
