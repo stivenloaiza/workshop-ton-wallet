@@ -1,6 +1,16 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createSimpleAccount, importSimpleAccount, type Account } from '@/lib/ton/wallet'
+import { getAddressBalanceTon } from '@/lib/ton/balance'
+import { setNetwork as setLibNetwork } from '@/lib/ton/network'
+import { Address } from '@ton/core'
+import { Buffer } from 'buffer'
+
+if (typeof window !== 'undefined') {
+  ;(window as any).Buffer = (window as any).Buffer || Buffer
+}
+
 import {
   Plus,
   Layers,
@@ -51,9 +61,12 @@ type RpcConfig = { url: string; apiKey: string }
 type RpcState = { mainnet: RpcConfig; testnet: RpcConfig }
 
 export default function Home() {
-  // Estado de la red seleccionada (UI solamente). En una integración real se
-  // debería persistir en localStorage y propagar vía Context a toda la app.
+  // Estado de la red seleccionada
   const [network, setNetwork] = useState<Network>('testnet')
+  const handleSetNetwork = (n: Network) => {
+    setNetwork(n)
+    setLibNetwork(n)
+  }
 
   // Panel activo opcional (para resaltar secciones al hacer clic en acciones)
   const [activePanel, setActivePanel] = useState<'none' | 'create' | 'send'>('none')
@@ -94,8 +107,23 @@ export default function Home() {
   // Datos simulados de cuenta y balance. En una integración real:
   // - La dirección provendría de la wallet actual (simple o HD derivada)
   // - El balance se consultaría contra un endpoint de TON según la red elegida
-  const [currentAddress] = useState('UQCb...9K2x')
-  const [balance, setBalance] = useState<number>(12.345678)
+  const [currentAccount, setCurrentAccount] = useState<Account | null>(null)
+
+  // Dirección formateada según la red seleccionada
+  const currentAddress = useMemo(() => {
+    if (!currentAccount) return 'UQXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX'
+    try {
+      const addr = Address.parse(currentAccount.address)
+      return addr.toString({
+        bounceable: false,
+        testOnly: network === 'testnet',
+      })
+    } catch {
+      return currentAccount.address
+    }
+  }, [currentAccount, network])
+
+  const [balance, setBalance] = useState<number>(0)
 
   // Actividad ficticia; en producción vendría de un indexer o del historial local
   const [activity] = useState<ActivityItem[]>([
@@ -107,11 +135,30 @@ export default function Home() {
   // Formatear balance con 5 decimales para visualización
   const prettyBalance = useMemo(() => balance.toFixed(5), [balance])
 
-  // Maneja 'Refrescar' del balance (solo simula un ligero cambio)
-  const refreshBalance = () => {
-    // En una implementación real, aquí llamarías al SDK/cliente de TON.
-    setBalance((b) => Number((b + (Math.random() - 0.5) * 0.02).toFixed(6)))
+  // Maneja 'Refrescar' del balance (ahora consulta la blockchain real)
+  const refreshBalance = async () => {
+    if (!currentAccount) {
+      // Simulación básica si no hay cuenta para no romper la UI antes de crear una.
+      setBalance((b) => Number((b + (Math.random() - 0.5) * 0.02).toFixed(6)))
+      return
+    }
+
+    try {
+      // Usamos la dirección real del objeto currentAccount
+      const bal = await getAddressBalanceTon(currentAccount.address)
+      setBalance(bal)
+    } catch (err) {
+      console.error('Error al obtener balance:', err)
+      // Opcionalmente podrías alertar al usuario aquí
+    }
   }
+
+  // Refrescar balance automáticamente cuando cambia la cuenta o la red
+  useEffect(() => {
+    if (currentAccount) {
+      refreshBalance()
+    }
+  }, [currentAccount, network])
 
   // Accesibilidad: permitir colapsar el panel activo con Escape
   useEffect(() => {
@@ -131,7 +178,7 @@ export default function Home() {
         {/* Navbar superior */}
         <Navbar
           network={network}
-          onChangeNetwork={setNetwork}
+          onChangeNetwork={handleSetNetwork}
         />
 
         {/* Layout responsive: en desktop dividimos en dos columnas */}
@@ -144,7 +191,13 @@ export default function Home() {
 
             {/* Crear wallet simple (inline) */}
             <div ref={createSimpleRef}>
-              <CreateWalletSimpleCard highlight={activePanel === 'create'} />
+              <CreateWalletSimpleCard
+                highlight={activePanel === 'create'}
+                onAccountCreated={(acc) => {
+                  setCurrentAccount(acc)
+                  setBalance(0)
+                }}
+              />
             </div>
 
             {/* Crear wallet HD con generación de semilla (inline) */}
@@ -588,38 +641,167 @@ function CardFrame({ title, subtitle, highlight, children }: { title: string; su
   )
 }
 
-function CreateWalletSimpleCard({ highlight }: { highlight?: boolean }) {
-  // UI pedagógica para crear una wallet simple (sin lógica real de claves)
+function CreateWalletSimpleCard({
+  highlight,
+  onAccountCreated,
+}: {
+  highlight?: boolean
+  onAccountCreated: (acc: Account) => void
+}) {
+  const [label, setLabel] = useState('')
+  const [mnemonicInput, setMnemonicInput] = useState('')
+  const [createdAccount, setCreatedAccount] = useState<Account | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    try {
+      let acc: Account
+      if (mnemonicInput.trim()) {
+        acc = await importSimpleAccount(mnemonicInput, label || 'Cuenta Importada')
+      } else {
+        acc = await createSimpleAccount(label || 'Cuenta Simple')
+      }
+      setCreatedAccount(acc)
+      onAccountCreated(acc)
+    } catch (err) {
+      console.error('Error con wallet:', err)
+      alert('Error: ' + (err instanceof Error ? err.message : 'Revisa la consola'))
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleMnemonicEdit = async (val: string) => {
+    if (!createdAccount) return
+    // Actualizamos el estado visual inmediatamente
+    const updated = { ...createdAccount, mnemonic: val }
+    setCreatedAccount(updated)
+
+    // Si es válida, actualizamos la dirección y el estado global
+    try {
+      const acc = await importSimpleAccount(val, createdAccount.label)
+      setCreatedAccount(acc)
+      onAccountCreated(acc)
+    } catch {
+      // Mientras sea inválida no actualizamos la dirección real ni el balance
+    }
+  }
+
   return (
     <CardFrame
-      title="Crear Wallet Simple"
-      subtitle="Genera una clave privada única y su dirección TON correspondiente."
+      title="Wallet Simple"
+      subtitle="Genera o importa una wallet de TON usando una frase mnemónica de 24 palabras."
       highlight={highlight}
     >
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          // Aquí conectarás la generación de clave privada y dirección (SDK TON)
-        }}
-      >
-        <label className="block text-sm">
-          <span className="text-zinc-600 dark:text-zinc-300">Nombre de la cuenta (opcional)</span>
-          <div className="relative mt-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
-            <input
-              className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-              placeholder="Cuenta 1"
-            />
+      {!createdAccount ? (
+        <form className="space-y-3" onSubmit={handleCreate}>
+          <div className="grid grid-cols-1 gap-3">
+            <label className="block text-sm">
+              <span className="text-zinc-600 dark:text-zinc-300">Nombre de la cuenta (opcional)</span>
+              <div className="relative mt-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+                <input
+                  className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-4 py-2 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+                  placeholder="Cuenta 1"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
+              </div>
+            </label>
+            <label className="block text-sm">
+              <span className="text-zinc-600 dark:text-zinc-300">Frase Mnemónica (opcional - deja vacío para generar nueva)</span>
+              <textarea
+                className="mt-1 w-full rounded-xl border border-zinc-300 bg-white p-3 outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 font-mono text-xs"
+                placeholder="palabra1 palabra2 ... palabra24"
+                rows={3}
+                value={mnemonicInput}
+                onChange={(e) => setMnemonicInput(e.target.value)}
+              />
+            </label>
           </div>
-        </label>
-        <div className="flex justify-end">
-          <button type="submit" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 active:scale-95 transition-all">
-            <Plus className="size-4" />
-            <span>Crear Wallet</span>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 active:scale-95 transition-all disabled:opacity-50"
+            >
+              {isLoading ? (
+                <>
+                  <RefreshCw className="size-4 animate-spin" />
+                  <span>Procesando...</span>
+                </>
+              ) : (
+                <>
+                  {mnemonicInput.trim() ? <Database className="size-4" /> : <Plus className="size-4" />}
+                  <span>{mnemonicInput.trim() ? 'Importar Wallet' : 'Crear Wallet'}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="space-y-4">
+          <div className="rounded-xl bg-emerald-50 p-3 border border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900/50">
+            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-sm font-semibold mb-1">
+              <CheckCircle2 className="size-4" />
+              <span>Wallet lista</span>
+            </div>
+            <div className="text-xs text-emerald-600/80 dark:text-emerald-500/80">
+              Dirección vinculada a la frase inferior. Puedes editar la frase para consultar otra wallet.
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-zinc-500 uppercase tracking-wider text-[10px]">Dirección Calculada</label>
+            <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900/50">
+              <code className="flex-1 truncate text-xs text-zinc-600 dark:text-zinc-400">{createdAccount.address}</code>
+              <button
+                onClick={() => navigator.clipboard.writeText(createdAccount.address)}
+                className="p-1 hover:text-indigo-600 transition-colors"
+                title="Copiar dirección"
+              >
+                <Copy className="size-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-zinc-500 uppercase tracking-wider text-[10px]">Frase de Recuperación (Editable)</label>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/50 dark:bg-amber-950/20">
+              <textarea
+                className="w-full bg-transparent text-sm font-mono leading-relaxed text-amber-900 dark:text-amber-200 outline-none resize-none"
+                rows={3}
+                value={createdAccount.mnemonic}
+                onChange={(e) => handleMnemonicEdit(e.target.value)}
+              />
+              <div className="mt-2 flex items-center justify-between">
+                <button
+                  onClick={() => navigator.clipboard.writeText(createdAccount.mnemonic || '')}
+                  className="flex items-center gap-1.5 text-xs font-medium text-amber-700 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300"
+                >
+                  <Copy className="size-3" />
+                  <span>Copiar Frase</span>
+                </button>
+                <div className="text-[10px] text-amber-600/50 dark:text-amber-400/40 italic">
+                  Cambia la frase para ver otra dirección
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              setCreatedAccount(null)
+              setMnemonicInput('')
+            }}
+            className="w-full rounded-xl border border-zinc-200 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800 transition-colors"
+          >
+            Crear otra wallet
           </button>
         </div>
-      </form>
+      )}
     </CardFrame>
   )
 }

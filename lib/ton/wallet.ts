@@ -59,6 +59,26 @@ export async function createSimpleAccount(label = 'Cuenta simple'): Promise<Acco
 }
 
 /**
+ * Importa una cuenta "simple" a partir de una mnemónica de 24 palabras.
+ */
+export async function importSimpleAccount(mnemonicInput: string, label = 'Cuenta importada'): Promise<Account> {
+  const valid = await validateMnemonic(mnemonicInput)
+  if (!valid) throw new Error('Mnemónica inválida')
+  const kp = await keyPairFromMnemonic(mnemonicInput)
+  const { address } = walletFromKey(kp.publicKey, 0)
+  return {
+    id: makeId(),
+    label,
+    type: 'simple',
+    workchain: 0,
+    address: address.toString({ bounceable: false }),
+    publicKeyHex: bytesToHex(kp.publicKey),
+    secretKeyHex: bytesToHex(kp.secretKey),
+    mnemonic: mnemonicInput.trim(),
+  }
+}
+
+/**
  * Deriva una cuenta HD a partir de una mnemónica y un índice.
  * Para flujos avanzados usarías paths BIP44. Aquí derivamos la llave base
  * (la librería maneja internamente la derivación estándar de TON).
